@@ -1,0 +1,47 @@
+{
+  "info": {
+    "name": "Foodies API",
+    "description": "Foodies backend API. Payment verification must use real Razorpay Test Mode callback values; never invent a signature.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "dbOrderId", "value": "" },
+    { "key": "orderCode", "value": "" },
+    { "key": "razorpayOrderId", "value": "" },
+    { "key": "razorpayPaymentId", "value": "" },
+    { "key": "razorpaySignature", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Register",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); pm.collectionVariables.set('token', d.token); pm.test('User created and token returned', () => pm.expect(d.user.id).to.exist); }"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"mobile\": \"9876543210\",\n  \"password\": \"password123\"\n}" }, "url": "{{baseUrl}}/register" }
+    },
+    {
+      "name": "2. Login",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"password123\"\n}" }, "url": "{{baseUrl}}/login" }
+    },
+    { "name": "3. Fetch Foods", "request": { "method": "GET", "url": "{{baseUrl}}/foods" } },
+    {
+      "name": "4. Create Pending Order",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); pm.collectionVariables.set('dbOrderId', d.dbOrderId); pm.collectionVariables.set('orderCode', d.orderId); pm.test('Order starts pending', () => pm.expect(d.paymentStatus).to.eql('PENDING')); }"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test User\",\n  \"mobile\": \"9876543210\",\n  \"address\": \"123 Green Park, Lucknow\",\n  \"pincode\": \"226001\",\n  \"items\": [{\"foodId\": 1, \"quantity\": 1}]\n}" }, "url": "{{baseUrl}}/orders" }
+    },
+    {
+      "name": "5. Create Razorpay Order",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('razorpayOrderId', pm.response.json().razorpayOrderId);"] } }],
+      "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": {{dbOrderId}}\n}" }, "url": "{{baseUrl}}/payment/create" }
+    },
+    {
+      "name": "6. Verify Real Razorpay Payment",
+      "description": "Fill razorpayPaymentId and razorpaySignature with values returned by a real Razorpay Test Mode checkout for this razorpayOrderId. Do not use placeholder/fabricated values; verification should fail unless the signature and captured payment are real.",
+      "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"orderId\": {{dbOrderId}},\n  \"razorpayOrderId\": \"{{razorpayOrderId}}\",\n  \"razorpayPaymentId\": \"{{razorpayPaymentId}}\",\n  \"razorpaySignature\": \"{{razorpaySignature}}\"\n}" }, "url": "{{baseUrl}}/payment/verify" }
+    },
+    { "name": "7. Order History", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/orders" } },
+    { "name": "8. Order Details", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{baseUrl}}/orders/{{orderCode}}" } },
+    { "name": "9. Register FCM Token", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"token\": \"PASTE_A_REAL_DEVICE_FCM_TOKEN\"\n}" }, "url": "{{baseUrl}}/users/fcm-token" } }
+  ]
+}
